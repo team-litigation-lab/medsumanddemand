@@ -502,8 +502,8 @@ function activity(d, k) {
         ${t.type === 'call' ? '' : `<div class="p">${esc(t.prompt)}</div>`}
         ${t.type === 'order' ? '<ul class="ordl"></ul>' : t.type === 'num' ? `<div class="num">${t.unit === '$' ? '<span class="u">$</span>' : ''}<input inputmode="decimal" aria-label="Amount" placeholder="0">${t.unit && t.unit !== '$' ? `<span class="u">${esc(t.unit)}</span>` : ''}</div>` : t.type === 'call' ? '<div class="call"></div>' : t.type === 'tool' ? '<div class="tool"></div>' : optList(`t${i}`, t, t.type === 'multi')}
         <div class="out"></div></div>`).join('')}
-      <div class="ctl" id="actctl"><button class="btn pri" id="sub">Submit activity</button><span id="msg" class="muted"></span></div>
-      <div class="aig" id="aig"></div></div>`);
+      <div class="aig" id="aig"></div>
+      <div class="ctl" id="actctl"><button class="btn pri" id="sub">Submit activity</button><span id="msg" class="muted"></span></div></div>`);
   const box = $('act'), graders = {};
   a.tasks.forEach((t, i) => {
     const q = box.querySelector(`.q[data-i="${i}"]`);
@@ -515,6 +515,9 @@ function activity(d, k) {
   $('sub').onclick = () => {
     const un = a.tasks.findIndex((t, i) => { const q = box.querySelector(`.q[data-i="${i}"]`);
       return (t.type === 'one' || t.type === 'multi') ? !q.querySelector('input:checked') : t.type === 'num' ? !q.querySelector('.num input').value.trim() : t.type === 'call' ? !graders[i].done() : false; });
+    const aigR = dp(d.day).aig[a.id], aigOpen = !(aigR?.done || (aigR?.tries || 0) >= MAX_TRIES);
+    const noteText = a.product ? productText(a.product) : ($('aigta')?.value || '').trim();
+    if (un < 0 && aigOpen && !a.product && words(noteText) < 25) { $('msg').textContent = 'Write your work note (25 words or more) before you submit.'; $('aigta')?.focus(); $('aig').scrollIntoView({block: 'center'}); return; }
     if (un >= 0) { $('msg').textContent = a.tasks[un].type === 'call' ? `Finish the call in task ${un + 1} first.` : `Answer task ${un + 1} first.`; box.querySelector(`.q[data-i="${un}"]`).scrollIntoView({block: 'center'}); return; }
     let sum = 0, comm = [];
     a.tasks.forEach((t, i) => {
@@ -533,10 +536,10 @@ function activity(d, k) {
     });
     const sc = Math.round(100 * sum / a.tasks.length);
     p.act[a.id] = {score: sc, attempts: (r?.attempts || 0) + 1, at: new Date().toISOString(), ...(comm.length ? {comm: Math.round(100 * comm.reduce((x, y) => x + y, 0) / comm.length)} : {})}; save();
-    drawGrader(d, a);
     const nx = k < d.activities.length ? `<a class="btn pri" href="#day-${d.day}-lab-${k + 1}">Next activity</a>` : d.day < D.length ? `<a class="btn pri" href="#day-${d.day + 1}-lab">Day ${d.day + 1} →</a>` : `<a class="btn pri" href="#scorecards">My Scorecard</a>`;
-    $('actctl').innerHTML = `<span class="chip ${tint(sc)}">${sc}%</span><button class="btn lt" id="again">Retry activity</button>${nx}<span class="muted">Saved to your Scorecard. ${a.product ? `Now send your ${PRODUCT_NAME[a.product]} to the AI Grader below.` : 'Now write your work note for the AI Grader below.'}</span>`;
+    $('actctl').innerHTML = `<span class="chip ${tint(sc)}">${sc}%</span><button class="btn lt" id="again">Retry activity</button>${nx}<span class="muted">Saved to your Scorecard.${aigOpen ? ' The AI Grader is scoring your ' + (a.product ? PRODUCT_NAME[a.product] : 'work note') + ' above.' : ''}</span>`;
     $('again').onclick = () => { activity(d, k); $('app').scrollTo?.(0, 0); window.scrollTo(0, 0); };
+    if (aigOpen) gradeNote(d, a, noteText); else drawGrader(d, a);
   };
 }
 
@@ -556,6 +559,8 @@ function answerKeyHTML(a) {
   return `<div class="key"><div class="lbl k">Answer key</div><ol>${items.map(x => `<li>${esc(x)}</li>`).join('')}</ol></div>`;
 }
 function resultHTML(r) {
+  if (r.by === 'auto') return `<div class="aig-r"><div class="aig-top"><span class="big ${tint(r.score)}">${r.score}%</span><div><b>Auto-graded estimate</b><span>Attempt ${r.tries} of ${MAX_TRIES} · scored from the auto-checks; your trainer reviews it</span></div></div>
+    <div class="dims">${DIMS.map(([k, l, w]) => `<div class="dim">${l} · ${r.dims?.[k] ?? '–'}%<small style="font-weight:500;color:var(--ink-soft)"> (${w}%)</small><i><b style="width:${r.dims?.[k] || 0}%"></b></i></div>`).join('')}</div></div>`;
   if (r.by === 'self') return `<div class="aig-r"><div class="aig-top"><span class="big ${tint(r.score)}">${r.score}%</span><div><b>Self-assessed</b><span>${esc(r.summary || '')}</span></div></div></div>`;
   return `<div class="aig-r"><div class="aig-top"><span class="big ${tint(r.score)}">${r.score}%</span><div><b>${tierOf(r.score)}</b><span>Attempt ${r.tries} of ${MAX_TRIES} · your latest attempt counts</span></div></div>
     <div class="dims">${DIMS.map(([k, l, w]) => `<div class="dim">${l} · ${r.dims?.[k] ?? '–'}%<small style="font-weight:500;color:var(--ink-soft)"> (${w}%)</small><i><b style="width:${r.dims?.[k] || 0}%"></b></i></div>`).join('')}</div>
@@ -569,31 +574,27 @@ function drawGrader(d, a) {
   const p = dp(d.day), r = p.aig[a.id] || {tries: 0};
   const left = MAX_TRIES - (r.tries || 0), closed = r.done || left <= 0, taskDone = !!p.act[a.id], busy = aigBusy[a.id];
   box.innerHTML = `<div class="aig-h"><b>AI Grader · ${a.product ? esc(PRODUCT_NAME[a.product][0].toUpperCase() + PRODUCT_NAME[a.product].slice(1)) : 'Work Note'}</b>${r.score != null ? chip(r.score) : ''}<span class="pill">${closed ? 'Closed' : `${left} of ${MAX_TRIES} attempts left`}</span></div>
-    <p style="margin:0">${esc(a.note)}${a.product ? '' : ' 4 to 10 sentences.'} The AI Grader scores it against the file: accuracy, completeness, scope and writing.${taskDone ? '' : ' Submit the tasks above first for the best result.'}</p>
+    <p style="margin:0">${esc(a.note)}${a.product ? '' : ' 4 to 10 sentences.'} ${closed ? 'Grading is closed for this activity.' : `Grades automatically when you submit the activity: accuracy, completeness, scope and writing. Each submit uses one attempt.`}</p>
     ${a.product ? '' : `<textarea id="aigta" aria-label="Your work note" placeholder="Work note: ..." ${closed || busy ? 'disabled' : ''}>${esc(r.draft || '')}</textarea>`}
-    <div class="ctl">${closed ? '' : `<button class="btn pri" id="aiggo" ${busy ? 'disabled' : ''}>${busy ? 'Grading…' : r.score != null ? 'Resubmit to AI Grader' : 'Submit to AI Grader'}</button>${r.score != null ? `<button class="btn lt" id="aigdone">I'm done · show the answer key</button>` : ''}`}<span id="aigmsg" class="muted"></span></div>
+    <div class="ctl">${busy ? '<span class="pill">Grading…</span>' : ''}${!closed && !busy && r.score != null ? `<button class="btn lt" id="aigdone">I'm done · show the answer key</button>` : ''}<span id="aigmsg" class="muted"></span></div>
     ${r.score != null ? resultHTML(r) : ''}${closed ? answerKeyHTML(a) : ''}`;
   const ta = $('aigta'); let t;
   if (ta) ta.oninput = () => { clearTimeout(t); t = setTimeout(() => { (p.aig[a.id] ||= {tries: 0}).draft = ta.value; save(); }, 700); };
   const done = $('aigdone'); if (done) done.onclick = () => { p.aig[a.id].done = true; save(); drawGrader(d, a); };
-  const go = $('aiggo'); if (go) go.onclick = () => gradeNote(d, a, a.product ? productText(a.product) : ta.value.trim());
 }
+const words = t => String(t || '').split(/\s+/).filter(Boolean).length;
 async function gradeNote(d, a, text) {
-  const msg = $('aigmsg'), p = dp(d.day);
-  if (String(text).split(/\s+/).filter(Boolean).length < 25) { msg.textContent = a.product ? `Write more of your ${PRODUCT_NAME[a.product]} first.` : 'Write at least a few full sentences (25 words or more) first.'; return; }
-  const rec = (p.aig[a.id] ||= {tries: 0}); if (!a.product) rec.draft = text; save();
+  const p = dp(d.day), rec = (p.aig[a.id] ||= {tries: 0});
+  if (a.product && words(text) < 25) { drawGrader(d, a); const m = $('aigmsg'); if (m) m.textContent = `Your ${PRODUCT_NAME[a.product]} is too short to grade yet. Finish it and submit again: no attempt was used.`; return; }
+  if (!a.product) rec.draft = text; save();
   aigBusy[a.id] = true; drawGrader(d, a);
-  const g = await aiGrade(d, a, text);
+  let g = await aiGrade(d, a, text);
+  if (!g.ok && g.code === 'retry') { await new Promise(r => setTimeout(r, 4000)); g = await aiGrade(d, a, text); }
   aigBusy[a.id] = false;
-  if (g.ok) { Object.assign(rec, g.result, {by: 'ai', tries: (rec.tries || 0) + 1, at: new Date().toISOString(), text: String(text).slice(0, 8000)}); save(); drawGrader(d, a); return; }
-  drawGrader(d, a);
-  if (g.code === 'retry') { $('aigmsg').textContent = 'The grader is busy. Try again in a minute: no attempt was used.'; return; }
-  // no AI grader in this view: mark your work against the answer key yourself, as in CM / EA-PA
-  const items = a.product ? GR.KEY[a.product].items : a.tasks.map(t => GR.keyAnswer(t));
-  const box = $('aig');
-  box.insertAdjacentHTML('beforeend', `<div class="fb"><b>AI grading isn't available here.</b> Mark your work against the answer key: tick each point it gets right.<div class="rub">${items.map(x => `<label><input type="checkbox"> ${esc(x)}</label>`).join('')}</div><button class="btn pri" style="margin-top:6px" id="aigself">Save my self-assessment</button></div>`);
-  $('aigself').onclick = () => { const rb = [...box.querySelectorAll('.rub input')], n = rb.filter(x => x.checked).length;
-    Object.assign(rec, {score: Math.round(100 * n / rb.length), by: 'self', done: true, tries: (rec.tries || 0) + 1, summary: `${n} of ${rb.length} key points covered.`, text: String(text).slice(0, 8000), at: new Date().toISOString()}); save(); drawGrader(d, a); };
+  const stamp = {tries: (rec.tries || 0) + 1, at: new Date().toISOString(), text: String(text).slice(0, 8000)};
+  if (g.ok) Object.assign(rec, g.result, {by: 'ai'}, stamp);
+  else Object.assign(rec, {strengths: [], gaps: [], next: ''}, GR.offline(p.act[a.id]?.score, text), {by: 'auto'}, stamp);
+  save(); if ($('aig')) drawGrader(d, a);
 }
 
 /* ---------- 🗂 Case File: the folders as the trainee has organized them ---------- */
@@ -620,7 +621,7 @@ function systemsHTML(s) {
 function personDetail(S, R, editId) {
   return D.map(d => { const x = S.days?.[d.day] || {}, rv = R?.days?.[d.day];
     return `<div class="adm-card"><div class="h">Day ${d.day} · ${esc(d.title)}<small>${d.activities.filter(a => x.act?.[a.id]).length}/${d.activities.length} done</small></div><div class="b">
-      <div class="tbl"><table><thead><tr><th>Skill Activity</th><th class="c">Tasks</th><th class="c">Calls &amp; mail</th><th class="c">AI Grader</th><th class="c">Attempts</th></tr></thead><tbody>${d.activities.map((a, i) => { const r = x.act?.[a.id], g = x.aig?.[a.id]; return `<tr><td><b>${two(i + 1)}</b> ${esc(a.title)}</td><td class="c">${chip(r?.score)}</td><td class="c">${r?.comm != null ? chip(r.comm) : '–'}</td><td class="c">${chip(g?.score)}${g?.by === 'self' ? ' <small>self</small>' : ''}</td><td class="c">${r?.attempts || 0}</td></tr>`; }).join('')}</tbody></table></div>
+      <div class="tbl"><table><thead><tr><th>Skill Activity</th><th class="c">Tasks</th><th class="c">Calls &amp; mail</th><th class="c">AI Grader</th><th class="c">Attempts</th></tr></thead><tbody>${d.activities.map((a, i) => { const r = x.act?.[a.id], g = x.aig?.[a.id]; return `<tr><td><b>${two(i + 1)}</b> ${esc(a.title)}</td><td class="c">${chip(r?.score)}</td><td class="c">${r?.comm != null ? chip(r.comm) : '–'}</td><td class="c">${chip(g?.score)}${g?.by === 'self' ? ' <small>self</small>' : g?.by === 'auto' ? ' <small>est.</small>' : ''}</td><td class="c">${r?.attempts || 0}</td></tr>`; }).join('')}</tbody></table></div>
       ${d.activities.filter(a => x.aig?.[a.id]?.summary || x.aig?.[a.id]?.draft || x.aig?.[a.id]?.text).map(a => { const g = x.aig[a.id]; return `<details class="wk"><summary>${esc(a.title)} · ${g.score != null ? g.score + '%' : 'not graded'}</summary>${g.summary ? `<p><b>Coach:</b> ${esc(g.summary)}</p>` : ''}${g.text || g.draft ? `<p>${esc(g.text || g.draft)}</p>` : ''}</details>`; }).join('')}
       ${editId ? `<div class="trv" data-day="${d.day}"><input type="number" min="0" max="100" placeholder="Trainer score 0–100" value="${rv?.score ?? ''}" aria-label="Trainer score for Day ${d.day}"><button class="btn pri" type="button" data-save="${d.day}">Save review</button><textarea placeholder="Note to the trainee" aria-label="Trainer note for Day ${d.day}">${esc(rv?.note || '')}</textarea></div>`
         : rv ? `<div class="fbox"><b>Trainer review: ${rv.score ?? '–'}%</b>${rv.note ? ` · ${esc(rv.note)}` : ''}</div>` : ''}
@@ -663,7 +664,7 @@ async function adminPage() {
   if (h.startsWith('admin-t-')) return adminTrainee(h, rows.find(r => r.id === h.slice(8)));
   return h === 'admin-rank' ? adminRank(h, rows) : adminSheet(h, rows);
 }
-async function graderStatus() { try { const s = await window.claude?.use?.('sample'); if (s) return {on: true, txt: 'Claude grades inside this page'}; } catch (e) {} return {on: false, txt: 'No grader in this view: trainees self-assess against the answer key'}; }
+async function graderStatus() { try { const s = await window.claude?.use?.('sample'); if (s) return {on: true, txt: 'Claude grades inside this page'}; } catch (e) {} return {on: false, txt: 'Claude not reachable in this view: submissions get an auto-graded estimate from the checks'}; }
 function adminControl(h) {
   const n = scoredRows().length;
   const row = (icon, title, sub, links, btn) => `<div class="kt-card"><span class="ic" aria-hidden="true">${icon}</span><div class="tx"><b>${title}</b><small>${sub}</small></div><div class="lk">${links}</div>${btn}</div>`;
