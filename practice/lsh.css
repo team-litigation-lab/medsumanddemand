@@ -550,3 +550,131 @@ dl.gl dt{font-weight:900}
   main.fit .dk-band{padding:6px 14px;font-size:clamp(13px,1.8vh,15.5px)}
 }
 
+
+/* ============================================================
+   LSH Nexus design layer (visual only: no routes, ids or logic touched).
+   Navy #1A2238 / #1E2742 · slate #253052 / #2B3654 · emblem orange #D97724 · gold #E8B84B → #D49A2A
+   Plus Jakarta Sans for UI and reading copy · Merriweather for hero, dossier and sheet titles · tabular numerals
+   Radii: 14px outer cards · 12px lesson cards · 8px inner bars and fields · pill for tags and nav
+   ============================================================ */
+:root{
+  --navy:#1A2238;--navy-deep:#1E2742;--navy-soft:#253052;--slate:#2B3654;--orange:#D97724;--orange-deep:#B45309;--kick:#B45309;
+  --gold-s:#E8B84B;--gold-2:#E5A93B;
+  --ink:#1E293B;--ink-h:#1A2238;--ink-body:#334155;--ink-soft:#64748B;--line:#E2E8F0;--tile:#F8FAFC;--tile-ink:#1A2238;
+  --cream:#FFFBEB;--cream-line:#FDE68A;--ice:#EFF6FF;--ice-line:#BFDBFE;
+  --page:#F4F6F9;--veil:rgba(244,246,249,.86);--foot:#1A2238;
+  --gold:linear-gradient(135deg,#E8B84B 0%,#D49A2A 100%);--gold-h:linear-gradient(135deg,#F0C55E 0%,#DCA537 100%);
+  --frame:#E2E8F0;
+  --hero:radial-gradient(520px 260px at 104% 50%,rgba(232,184,75,.26),transparent 65%),linear-gradient(135deg,#1A2238 0%,#1E2742 100%);
+  --serif:"Merriweather",Georgia,"Times New Roman",serif;--mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:light;--page:#F4F6F9;--veil:rgba(244,246,249,.86);--foot:#1A2238}}
+:root[data-theme="dark"]{color-scheme:light;--page:#F4F6F9;--veil:rgba(244,246,249,.86);--foot:#1A2238}
+body{font:500 15px/1.6 "Plus Jakarta Sans",Inter,system-ui,sans-serif;letter-spacing:0;color:var(--ink);background:var(--page)}
+/* canvas: soft slate tint over a faint scales-of-justice watermark */
+body::after{background:linear-gradient(var(--veil),var(--veil)),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 240'%3E%3Cg fill='none' stroke='%231A2238' stroke-width='3' opacity='.55'%3E%3Cpath d='M120 40v150M70 190h100M60 70h120M120 40l-6 30h12z'/%3E%3Cpath d='M60 70l-28 62h56zM180 70l-28 62h56z'/%3E%3Cpath d='M32 132a28 14 0 0 0 56 0M152 132a28 14 0 0 0 56 0'/%3E%3C/g%3E%3C/svg%3E") right 4vw bottom 6vh/min(42vw,520px) no-repeat,radial-gradient(900px 500px at 100% 0%,rgba(43,54,84,.10),transparent 60%)}
+h1,h2,h3{color:inherit}
+.chip,.pill,.big,.sys .v,.stat b,.dcard .kcl b,.aig-top .big{font-variant-numeric:tabular-nums}
+
+/* global top bar: 56px navy, monogram lockup, gold track title, pill dock */
+.bar{background:#1A2238;box-shadow:0 1px 0 rgba(255,255,255,.12);padding-top:6px;padding-bottom:6px;min-height:56px}
+body::before{background:#1A2238}
+.brand{-webkit-text-fill-color:currentColor;background:none;filter:none;color:#E8B84B;font-size:12px;font-weight:700;letter-spacing:.08em;gap:14px}
+.lsh-mark{display:inline-flex;flex-direction:column;align-items:center;gap:2px;flex:none}
+.lsh-mono{display:grid;grid-template-columns:1fr 1.25fr;width:36px;height:36px;border:1px solid #fff;border-radius:6px;overflow:hidden;font:800 13px/1 "Plus Jakarta Sans",sans-serif;color:#fff;letter-spacing:-.02em}
+.lsh-mono i{display:grid;place-items:center;font-style:normal;background:#1A2238}
+.lsh-mono i+i{background:#D97724}
+.lsh-mark small{font-size:6.5px;font-weight:800;letter-spacing:.06em;color:#fff;white-space:nowrap;line-height:1}
+.lsh-mark.lg .lsh-mono{width:64px;height:64px;font-size:23px;border-radius:10px}
+.lsh-mark.lg small{font-size:8px}
+.brand .trk{color:#E8B84B}
+nav.days{padding:4px;border-radius:10px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);gap:4px}
+nav.days a{border-radius:9999px;border-color:transparent;background:transparent;font-size:13px;font-weight:700;padding:7px 13px}
+nav.days a:hover{background:rgba(255,255,255,.08);border-color:transparent}
+nav.days a[aria-current=page]{background:var(--gold);border-color:transparent;color:#1A2238;box-shadow:none}
+nav.days a.portal{background:transparent;border:1px solid rgba(255,255,255,.35)}
+
+/* hero banners: navy, warm amber glow on the right edge, serif workshop title */
+.hero,.lc-h,.tools{border-radius:14px;box-shadow:0 4px 20px rgba(26,34,56,.10)}
+.hero::after,.lc-h::after{display:none}
+.hero .logo,.lc-h .logo{display:none}
+.hero h1{font:700 clamp(24px,2.3vw,30px)/1.2 var(--serif);letter-spacing:0;color:#fff}
+.hero h1 .spark{color:#E8B84B}
+.hero p{color:#E2E8F0;font-size:14px;font-weight:600}
+.lc-h h1,.lc-h h2{font:800 clamp(20px,1.8vw,22px)/1.2 "Plus Jakarta Sans",sans-serif;letter-spacing:-.02em;color:#fff;position:relative;padding-bottom:10px}
+.lc-h h1::after,.lc-h h2::after{content:"";position:absolute;left:0;bottom:0;width:60px;height:3px;background:#E8B84B;border-radius:2px}
+.eyebrow,.track,.lc-h .sub{color:#E8B84B;background:transparent;border:0;padding:0;font-size:11.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+.tools{border-left:0;background:#1E2742}
+.tools .btn{border:1px solid rgba(255,255,255,.75);border-radius:9999px}
+.tools .btn.pri{background:var(--gold);border-color:transparent;color:#1A2238}
+.tools b{font-size:18px}
+
+/* lesson / day cards: white, 12px, 1.5px border, gold top line, navy action bar */
+.dcard{background:#fff;border:1.5px solid #E2E8F0;border-top:3px solid #E8B84B;border-radius:12px;box-shadow:0 4px 20px rgba(26,34,56,.06)}
+.dcard:hover{box-shadow:0 10px 26px rgba(26,34,56,.12);border-color:#E8B84B}
+.dcard .kick{color:#B45309;font-size:11.5px;letter-spacing:.08em}
+.dcard .theme{background:transparent;border:0;color:#1A2238;font-size:16px;font-weight:700;min-height:48px}
+.dcard .main{background:#1A2238;color:#fff;font-size:13px;letter-spacing:.08em}
+.dcard .main:hover{background:#253052;color:#E8B84B}
+.dcard .two a,.dcard .vid{background:#F8FAFC;color:#1A2238;font-size:12px}
+.dcard .vid{background:#FFFBEB}
+
+/* page panels: white 14px cards with a 3px gold top edge */
+.lc-b,.col,.wp{background:#fff;border:1px solid #E2E8F0;border-radius:14px;box-shadow:0 4px 20px rgba(26,34,56,.06)}
+.col,.wp{border-top:3px solid #E8B84B}
+.lc-b .x b{color:#1A2238;font-size:17px}
+.lc-tabs{border-radius:14px;background:#fff}
+.lc-tabs a{border-radius:9999px;font-size:13px;background:#fff;color:#1A2238}
+.lc-tabs a[aria-current=page]{background:#1A2238;border-color:#1A2238;color:#fff;letter-spacing:0}
+.brief{font-size:15px;line-height:1.65;color:#1E293B}
+.statband,.systems{border-radius:14px;background:#1A2238}
+
+/* buttons and pills */
+.btn{border-radius:9999px;font-size:13px;font-weight:700;border-color:#E2E8F0;background:#fff;color:#1A2238}
+.btn:hover{background:#F8FAFC;border-color:#E8B84B;color:#1A2238}
+.btn.pri{background:var(--gold);border-color:transparent;color:#1A2238;box-shadow:0 4px 14px -8px rgba(212,154,42,.9)}
+.btn.nv{background:#1A2238;border-color:#1A2238;color:#fff}
+.pill{border-radius:9999px;background:#F1F5F9;border-color:#E2E8F0;color:#64748B;font-size:11px;letter-spacing:.06em}
+.pill.hot{background:var(--gold);color:#1A2238}
+.btn:focus-visible,a:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline-color:#E8B84B}
+textarea,input[type=text],input[inputmode],select{border-radius:8px;border-color:#CBD5E1;font-size:15px}
+
+/* callouts: coaching cream, system ice blue */
+.fbox,.note,.markup{background:#FFFBEB;border:1px solid #FDE68A;color:#1E293B;border-radius:8px}
+.aig{border-radius:14px;border:1px solid #FDE68A;background:#FFFBEB}
+.aig-r,.key{background:#fff;border-radius:8px}
+.aig-h b,.aig-top b{color:#1A2238}
+.legend,.ice{background:#EFF6FF;border:1px solid #BFDBFE;border-radius:8px;padding:8px 12px}
+.foot{background:#1A2238;color:#CBD5E1}
+.foot b{color:#fff}
+
+/* Case Profile dossier (#file) */
+.dz-hero{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:20px;align-items:center;padding:20px 24px;border-radius:14px;background:var(--hero);color:#fff;box-shadow:0 4px 20px rgba(26,34,56,.10)}
+.dz-badge{width:88px;height:88px;border-radius:10px;border:1.5px solid #E8B84B;background:#1E2742;display:grid;place-items:center}
+.dz-badge svg{width:60px;height:60px}
+.dz-hero h1{font:700 clamp(24px,2.4vw,28px)/1.2 var(--serif);color:#fff;margin:0}
+.dz-hero .rl{display:block;margin-top:6px;font-size:14.5px;font-weight:600;color:#E2E8F0}
+.dz-hero .ep{display:block;margin-top:4px;font-size:13px;font-weight:600;font-style:italic;color:#E8B84B}
+.dz-hero .kp{display:grid;gap:6px;text-align:right}
+.dz-hero .kp b{display:block;font:800 22px/1 "Plus Jakarta Sans",sans-serif;color:#fff;font-variant-numeric:tabular-nums}
+.dz-hero .kp small{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#CBD5E1}
+.dz-tabs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}
+.dz-tabs button{min-height:40px;padding:6px 10px;border-radius:10px;border:1px solid #E2E8F0;background:#fff;color:#1A2238;font:700 12.5px/1.25 "Plus Jakarta Sans",sans-serif;text-align:center}
+.dz-tabs button:hover{border-color:#E8B84B}
+.dz-tabs button[aria-selected=true]{background:#1A2238;border-color:#1A2238;color:#fff}
+.dz-card{background:#fff;border:1px solid #E2E8F0;border-top:3px solid #E8B84B;border-radius:14px;padding:28px 32px;box-shadow:0 4px 20px rgba(26,34,56,.06)}
+.dz-card .kk{font-size:12px;font-weight:700;color:#D97724}
+.dz-card h2{font:700 clamp(20px,1.8vw,22px)/1.25 var(--serif);color:#1A2238;margin:6px 0 14px}
+.dz-card p,.dz-card li{font-size:15px;line-height:1.65;color:#1E293B}
+.dz-card ul{margin:0;padding-left:20px}
+.dz-card strong{color:#B45309;font-weight:700}
+.dz-card .tbl table{width:100%;border-collapse:collapse;font-size:14.5px}
+.dz-card .tbl td,.dz-card .tbl th{padding:8px 10px;border-bottom:1px solid #E2E8F0;text-align:left;vertical-align:top}
+.dz-card .tbl th{font-size:12px;font-weight:700;color:#64748B}
+.dz-card .tbl td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.dz-card .dd{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.dz-card .dd>div{border-radius:8px;padding:12px 14px}
+.dz-card .dd .do{background:#DCFCE7}.dz-card .dd .dont{background:#FEF2F2}
+.dz-card .dd b{display:block;margin-bottom:4px;color:#1A2238}
+.dz-files{font-family:var(--serif);font-weight:700;font-size:20px;color:#1A2238;margin:8px 0 0}
+@media(max-width:1100px){.dz-tabs{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:700px){.dz-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}.dz-hero{grid-template-columns:auto minmax(0,1fr)}.dz-hero .kp{grid-column:1/-1;text-align:left;grid-template-columns:repeat(3,minmax(0,1fr))}.dz-badge{width:64px;height:64px}.dz-card{padding:20px 18px}.dz-card .dd{grid-template-columns:minmax(0,1fr)}}
