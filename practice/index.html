@@ -544,11 +544,30 @@ function activity(d, k) {
 }
 
 /* ---------- the AI Grader: Claude inside the published page (the sample capability), the CM / EA-PA way ---------- */
+/* On the training site (medsumanddemandtraining) the grader is the site's own signed-in AI endpoint, /api/ai:
+   the same Worker, Gemini key pool and session token as the rest of the course. Read-only use of the session. */
+const SITE_TOKEN = /^[at]\.[^.]+\.\d{12,14}\.[A-Za-z0-9_-]{20,}$/;
+function siteToken() {
+  const found = [];
+  for (const get of [() => sessionStorage, () => localStorage]) { try { const st = get(); for (let i = 0; i < st.length; i++) { const v = st.getItem(st.key(i)); if (v && SITE_TOKEN.test(v) && Number(v.split('.')[2]) > Date.now()) found.push(v); } } catch (e) {} }
+  return found.find(t => t[0] === 't') || found[0] || '';
+}
+async function siteGrade(prompt) {
+  const r = await fetch('/api/ai', {method: 'POST', headers: {'Content-Type': 'application/json', Authorization: 'Bearer ' + siteToken()},
+    body: JSON.stringify({model: 'gemini', feature: 'grading', max_tokens: 1500, messages: [{role: 'user', content: prompt + '\n\nReply with the JSON object only: no code fences, no other text.'}]})});
+  if (!r.ok) throw {code: r.status === 401 || r.status === 403 ? 'not_granted' : 'retry'};
+  const data = await r.json(), t = (data.content || []).map(b => b.text || '').join('').replace(/^```(?:json)?\s*/i, '').replace(/```\s*$/, '').trim();
+  return JSON.parse(t.slice(t.indexOf('{'), t.lastIndexOf('}') + 1));
+}
 async function aiGrade(d, a, text) {
   let sample = null; try { sample = await window.claude?.use?.('sample'); } catch (e) {}
-  if (!sample?.json) return {ok: false, code: 'unavailable'};
   const auto = dp(d.day).act[a.id];
   const prompt = a.product ? GR.prompt(a.product, text, auto ? `${auto.score}% of the auto-checks met` : '') : GR.notePrompt(L, a, text, auto?.score ?? null);
+  if (!sample?.json) {
+    if (!siteToken()) return {ok: false, code: 'unavailable'};
+    try { const r = GR.clean(await siteGrade(prompt)); return r ? {ok: true, result: r} : {ok: false, code: 'retry'}; }
+    catch (e) { return {ok: false, code: e?.code === 'not_granted' ? 'unavailable' : 'retry'}; }
+  }
   try { const g = await sample.json(prompt, {modelTier: 'default', cache: false}); const r = GR.clean(g); return r ? {ok: true, result: r} : {ok: false, code: 'retry'}; }
   catch (e) { return {ok: false, code: e?.code === 'not_granted' ? 'unavailable' : 'retry'}; }
 }
@@ -698,7 +717,7 @@ async function adminPage() {
   if (h.startsWith('admin-t-')) return adminTrainee(h, rows.find(r => r.id === h.slice(8)));
   return h === 'admin-rank' ? adminRank(h, rows) : adminSheet(h, rows);
 }
-async function graderStatus() { try { const s = await window.claude?.use?.('sample'); if (s) return {on: true, txt: 'Claude grades inside this page'}; } catch (e) {} return {on: false, txt: 'Claude not reachable in this view: submissions get an auto-graded estimate from the checks'}; }
+async function graderStatus() { try { const s = await window.claude?.use?.('sample'); if (s) return {on: true, txt: 'Claude grades inside this page'}; } catch (e) {} if (siteToken()) return {on: true, txt: 'The training site\'s AI grader (signed in)'}; return {on: false, txt: 'Claude not reachable in this view: submissions get an auto-graded estimate from the checks'}; }
 function adminControl(h) {
   const n = scoredRows().length;
   const row = (icon, title, sub, links, btn) => `<div class="kt-card"><span class="ic" aria-hidden="true">${icon}</span><div class="tx"><b>${title}</b><small>${sub}</small></div><div class="lk">${links}</div>${btn}</div>`;
