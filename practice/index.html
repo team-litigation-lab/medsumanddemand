@@ -7,7 +7,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=League+Spartan:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Merriweather:wght@700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="lsh.css">
 <style>
 /* Med Sum & Demand Practice Lab: the LSH course sheet (lsh.css) plus the work tools the Demand Specialist uses */
@@ -74,7 +74,7 @@ textarea.big{min-height:460px;font-size:16px;line-height:1.55}
 
 <header class="bar">
   <div class="in">
-    <a class="brand" href="#overview">Med Sum &amp; Demand</a>
+    <a class="brand" href="#overview" aria-label="Legal Support Help · Med Sum &amp; Demand Track"><span class="lsh-mark" aria-hidden="true"><span class="lsh-mono"><i>L</i><i>SH</i></span><small>LEGAL SUPPORT HELP</small></span><span class="trk">Med Sum &amp; Demand Track</span></a>
     <nav class="days" id="nav" aria-label="Course"></nav>
   </div>
 </header>
@@ -188,7 +188,7 @@ function nav(h) {
 }
 
 /* ---------- shared pieces: logo, completion seal, page header ---------- */
-const LOGO = '<img class="logo" src="assets/lsh-logo.png" alt="Legal Support Help" width="260" height="160">';
+const LOGO = '<span class="lsh-mark lg" role="img" aria-label="Legal Support Help"><span class="lsh-mono"><i>L</i><i>SH</i></span><small>LEGAL SUPPORT HELP</small></span>';
 function seal() {
   const s = systems(P), pct = Math.round(100 * s.done / NACT);
   const n = 14, r1 = 48, r2 = 41, cx = 60, cy = 52; let path = '';
@@ -598,6 +598,38 @@ async function gradeNote(d, a, text) {
 }
 
 /* ---------- 🗂 Case File: the folders as the trainee has organized them ---------- */
+
+/* ---------- Case Profile dossier: one source of truth for all five days (same facts as the file and the answer key) ---------- */
+const DZ_BADGE = '<svg viewBox="0 0 60 60" aria-hidden="true"><g fill="none" stroke="#E8B84B" stroke-width="2.4" stroke-linecap="round"><path d="M30 8v42M18 50h24M12 16h36"/><path d="M12 16 5 32h14zM48 16l-7 16h14z"/><path d="M5 32a7 4 0 0 0 14 0M41 32a7 4 0 0 0 14 0"/></g><circle cx="30" cy="8" r="3" fill="#D97724"/></svg>';
+const usd = n => '$' + Number(n).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+const DZ = [
+  ['Read This First', 'Read This First', 'One file, one week, one demand', () => `<p>You are the <strong>Demand Specialist</strong> on <strong>${esc(L.caseFile.matter)}</strong>. ${esc(L.caseFile.summary)}</p><p>Every activity in the Practice Lab, every call and every email uses this file. When an exhibit and this profile seem to disagree, <strong>the record wins</strong>: cite the WHITFIELD Bates page and flag it to ${esc(ATTY)}.</p>`],
+  ['Case Snapshot', 'Case Snapshot', 'The matter at a glance', () => dzTable([['Client', `${C.client}, 34, instructional aide, Lakeside Unified School District`], ['Defendant / insured', C.insured], ['Carrier · claim', `Keystone Mutual Insurance Co. · ${C.claim}`], ['Date of loss', `${C.doi} · rear-end collision, stopped at a red light`], ['Liability', 'Accepted by Keystone 04/02/2026'], ['Policy limits', '$100,000 per person / $300,000 per occurrence · no umbrella'], ['Demand', `${C.demand} · 30 days to respond`], ['Supervising attorney', ATTY]])],
+  ['Non-Negotiables & Deadlines', 'Non-Negotiables & Deadlines', 'Rules that never bend on this file', () => `<ul><li>Date of loss is <strong>03/14/2026</strong>. The intake says 03/15: wrong everywhere it appears.</li><li>The MRI shows a <strong>3 mm central disc protrusion at C5-6</strong>. Never write "herniated".</li><li>Every fact in the demand carries a <strong>WHITFIELD Bates cite</strong> (0001–0066).</li><li>The demand goes out <strong>Thursday 10/08/2026</strong>: <strong>${C.demand}</strong>, 30 days to respond.</li><li>Never tell the client what the case is worth or whether to settle. That is ${esc(ATTY)}'s call.</li></ul>`],
+  ['Why This Case Is Complex', 'Why This Case Is Complex', 'Where the adjuster will push back', () => `<ul><li><strong>Prior injury:</strong> a January 2025 low back strain, resolved, different body part (Dr. Patel, 0055). Address it truthfully; never claim "no prior problems".</li><li><strong>43-day treatment gap</strong> between Harbor Spine discharge (05/14) and Bayside (06/26): childcare (0038), symptoms continued (0060).</li><li><strong>Duplicate and unrelated records</strong> in the file: a second MRI copy, a pre-accident bill and an unrelated visit stay out of the specials.</li><li><strong>Liens on both sides:</strong> two LOPs, a health plan reimbursement claim and a PIP carrier.</li></ul>`],
+  ['Parties & Counsel Directory', 'Parties & Counsel Directory', 'Who you call, and who calls you', () => dzTable(Object.values(C.PEOPLE).map(x => [x.name, `${x.role} · ${x.ext}`]), ['Name', 'Role · contact'])],
+  ['Standing Case Instructions', 'Standing Case Instructions', 'How this file is run', () => `<ul><li>Name every record <strong>WHITFIELD 0001–0066 YYYY-MM-DD Provider – Type</strong> and file it in its numbered folder.</li><li>Log every call and email in the work note the same day.</li><li>Questions of judgment go to ${esc(ATTY)}; records and billing questions go to the provider; scheduling and status go to ${esc(C.PEOPLE.webb.name)}.</li><li>Your latest attempt counts on every activity; the AI Grader reads your work as ${esc(ATTY)} would.</li></ul>`],
+  ['Liability & Facts Summary', 'Liability & Facts Summary', 'How it happened', () => `<p>On <strong>${C.doi}</strong>, ${esc(C.client)} was stopped at a red light when <strong>${esc(C.insured)}</strong> rear-ended her vehicle. She went to Riverside Medical Center ED the same day. Keystone Mutual <strong>accepted liability on 04/02/2026</strong>, so the demand is about damages: the treatment, the bills, the liens and the impact on her life and work.</p>`],
+  ['Injuries & Treatment Timeline', 'Injuries & Treatment Timeline', 'Seven months of care', () => dzTable(C.CHRONO.map(x => [x.date, x.what + (x.bates ? ` (${x.bates.map(b => String(b).padStart(4, '0')).join('–')})` : '')]), ['Date', 'Event · WHITFIELD'])],
+  ['Insurance & Coverage Limits', 'Insurance & Coverage Limits', 'Who pays, and up to what', () => dzTable([['Keystone Mutual (Mercer)', 'Bodily injury $100,000 per person / $300,000 per occurrence; no umbrella (limits letter 07/15/2026)'], ['Summit Ridge (client PIP)', `Paid ${usd(C.ITEM_TOTALS.pip)}; reimbursement claim $0.00`], ['BlueHarbor Health (client plan)', `Paid ${usd(C.ITEM_TOTALS.bh)}; reimbursement claim to date`]])],
+  ['Damages & Liens Breakdown', 'Damages & Liens Breakdown', 'The numbers the demand must tie to', () => dzTable([['Past medical (related, billed)', usd(C.ITEM_TOTALS.billed)], ['Future medical: up to 2 ESIs × $3,900.00 (0057)', usd(7800)], ['Lost wages: 14 days × $224.00', usd(3136)], ['Total economic damages', usd(30452.40)], ...C.LIENS.map(([, n, v]) => ['Lien · ' + n, usd(v)])], ['Item', 'Amount'], true)],
+  ['Key Documents & Evidence', 'Key Documents & Evidence', 'The pages that carry the demand', () => `<ul><li><strong>0041</strong> Clearview MRI: 3 mm central disc protrusion at C5-6.</li><li><strong>0055</strong> Dr. Patel: causation opinion and the 2025 prior strain.</li><li><strong>0057</strong> Dr. Patel: MMI 08/21/2026 and future care.</li><li><strong>0038 · 0060</strong> the reasons for the 43-day gap.</li><li><strong>0064–0066</strong> the ESI: pain 6/10 → 2/10.</li></ul><p>Open any of them in the folders below.</p>`],
+  ['Quick Reference: Do\'s and Don\'ts', 'Quick Reference', 'Do\'s and Don\'ts', () => `<div class="dd"><div class="do"><b>Do</b><ul><li>Cite the Bates page for every fact.</li><li>Use the radiologist's own words.</li><li>Tie every total to the itemization.</li><li>Address the prior injury and the gap head-on.</li></ul></div><div class="dont"><b>Don't</b><ul><li>Write 03/15 or "herniated".</li><li>Include duplicate, pre-accident or unrelated bills.</li><li>Give the client a value or settlement advice.</li><li>Promise the adjuster anything ${esc(ATTY)} hasn't approved.</li></ul></div></div>`],
+];
+function dzTable(rows, head, num) { return `<div class="tbl"><table>${head ? `<thead><tr>${head.map(h => `<th>${esc(h)}</th>`).join('')}</tr></thead>` : ''}<tbody>${rows.map(([a, b]) => `<tr><td><b>${esc(a)}</b></td><td${num ? ' class="n"' : ''}>${esc(b)}</td></tr>`).join('')}</tbody></table></div>`; }
+let dzTab = 0;
+function dossierHTML() {
+  return `<div class="dz-hero"><div class="dz-badge">${DZ_BADGE}</div><div><span class="track">Case Profile</span><h1>Whitfield v. Mercer</h1><span class="rl">Personal Injury · Motor Vehicle Collision · Keystone claim ${esc(C.claim)}</span><span class="ep">"Liability Accepted · Prior Injury and Gap to Explain · ${esc(C.demand)} Demand"</span></div>
+    <div class="kp"><div><b>${esc(C.doi)}</b><small>Date of loss</small></div><div><b>${usd(30452.40)}</b><small>Economic damages</small></div><div><b>${esc(C.demand)}</b><small>Demand</small></div></div></div>
+    <div class="dz-tabs" role="tablist" aria-label="Case Profile sections">${DZ.map(([t], i) => `<button type="button" role="tab" id="dz-${i}" aria-selected="${i === dzTab}" data-dz="${i}">${i === dzTab ? '📌 ' : ''}${esc(t)}</button>`).join('')}</div>
+    <div class="dz-card" role="tabpanel" id="dzp" aria-labelledby="dz-${dzTab}">${dzBody()}</div>`;
+}
+function dzBody() { const [, k, h, f] = DZ[dzTab]; return `<div class="kk">📌 ${esc(k)}</div><h2>${esc(h)}</h2>${f()}`; }
+function wireDossier() {
+  document.querySelectorAll('[data-dz]').forEach(b => b.onclick = () => { dzTab = +b.dataset.dz;
+    document.querySelectorAll('[data-dz]').forEach((x, i) => { x.setAttribute('aria-selected', i === dzTab); x.textContent = (i === dzTab ? '📌 ' : '') + DZ[i][0]; });
+    $('dzp').innerHTML = dzBody(); $('dzp').setAttribute('aria-labelledby', 'dz-' + dzTab); });
+}
 function casePage() {
   const w = W(), docs = C.DOCS.filter(visibleDoc);
   const where = d => w.files[d.id]?.folder || '';
@@ -605,13 +637,15 @@ function casePage() {
   const li = d => { const f = w.files[d.id] || {}; return `<li><button type="button" data-doc="${d.id}">${esc(f.name?.trim() || d.arrived)}${f.name?.trim() ? `<small>arrived as ${esc(d.arrived)}</small>` : ''}</button></li>`; };
   const filed = docs.filter(d => where(d)).length;
   app.innerHTML = `<section class="band"><div class="wrap stack">
-    ${pageHead('🗂 Case File · Whitfield v. Mercer', `Keystone claim ${C.claim} · Date of loss ${C.doi}`)}
+    ${backPill()}${dossierHTML()}
+    <h2 class="dz-files">Case folders</h2>
     <div class="lc-b"><div class="x"><b>${filed} of ${docs.length} documents filed</b><span>Your folders, as you've organized them in the File Room activities. Click any document to read it.</span></div><a class="btn pri" href="#day-1-lab-2">🛠 Open the File Room</a></div>
     <div class="ftree">
       ${inbox.map(([, n, k]) => { const xs = docs.filter(d => d.in === k && !where(d)); return xs.length ? `<div class="fold in"><h3>${esc(n)}<em>${xs.length}</em></h3><ul>${xs.map(li).join('')}</ul></div>` : ''; }).join('')}
       ${C.FOLDERS.map(([k, n]) => { const xs = docs.filter(d => where(d) === k).sort((a, b) => (a.bates?.[0] || 999) - (b.bates?.[0] || 999) || (w.files[a.id].name || '').localeCompare(w.files[b.id].name || '')); return `<div class="fold"><h3>${esc(n)}<em>${xs.length}</em></h3>${xs.length ? `<ul>${xs.map(li).join('')}</ul>` : '<div class="empty">Empty</div>'}</div>`; }).join('')}
     </div>
   </div></section>`;
+  wireDossier();
 }
 
 /* ---------- 🏅 Scorecard ---------- */
